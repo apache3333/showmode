@@ -118,3 +118,14 @@ Also: the power-mode "before" text showed the live mode instead of the
 stored one (display-only bug).
 Still open: whether power mode is stored separately for mains and battery.
 The test ran on mains only.
+
+## Self-tests of v0.1.1: 2026-11-17 21:07 (mains) and 21:08 (battery)
+**Both PASS.** Every item applied, verified, restored and verified, the snapshot
+was archived, and there was no difference before vs after. Wi-Fi went off and on
+cleanly. Sounds now cover 72 events (49 with a sound), matching the probe exactly.
+(The leftover v0.1.0 snapshot had been cleared first; the self-test refuses to
+run while one exists.)
+Power mode was set and restored correctly on both mains and battery. These runs
+still don't show whether a mode set on mains carries over when the charger is
+pulled mid-show. TEST-CHECKLIST step D (unplug for 2 minutes) will show it, and
+the 5-second check would flag it as drift with a Fix button either way.
