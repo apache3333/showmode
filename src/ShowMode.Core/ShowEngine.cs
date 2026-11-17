@@ -267,9 +267,9 @@ public sealed class ShowEngine(
         }
     }
 
-    private ItemReport Unknown(SnapshotItem item)
+    private ItemReport Unknown(SnapshotItem item, bool logIt = true)
     {
-        log.Error($"[restore] {item.Id}: the snapshot has a setting this version of the app doesn't know. Saved value: {item.Value}");
+        if (logIt) log.Error($"[restore] {item.Id}: the snapshot has a setting this version of the app doesn't know. Saved value: {item.Value}");
         return new ItemReport(item.Id, item.Name, ItemAction.Restore, ItemResult.Failed,
             "This version of the app doesn't know how to restore this setting.", Target: item.Value);
     }
@@ -285,7 +285,8 @@ public sealed class ShowEngine(
     // ---------------------------------------------------------------- Status
 
     /// <summary>Works out the status from the snapshot file plus a live check of every setting in it.</summary>
-    public StatusReport GetStatus()
+    /// <param name="logDetails">False for the every-few-seconds refresh, so an ongoing drift isn't logged over and over.</param>
+    public StatusReport GetStatus(bool logDetails = true)
     {
         Snapshot? snapshot;
         try
@@ -294,7 +295,7 @@ public sealed class ShowEngine(
         }
         catch (SnapshotCorruptException ex)
         {
-            log.Error("Status: the snapshot can't be read.", ex);
+            if (logDetails) log.Error("Status: the snapshot can't be read.", ex);
             return new StatusReport(ShowState.Attention, [], "The saved snapshot is damaged.");
         }
         if (snapshot is null)
@@ -304,8 +305,8 @@ public sealed class ShowEngine(
         foreach (var item in snapshot.Items)
         {
             var s = settings.FirstOrDefault(x => x.Id == item.Id);
-            if (s is null) { items.Add(Unknown(item) with { Action = ItemAction.Verify }); continue; }
-            items.Add(VerifyOne(s));
+            if (s is null) { items.Add(Unknown(item, logDetails) with { Action = ItemAction.Verify }); continue; }
+            items.Add(VerifyOne(s, logDetails));
         }
         var bad = items.Count(i => i.Result == ItemResult.Failed);
         return bad == 0
@@ -313,19 +314,19 @@ public sealed class ShowEngine(
             : new StatusReport(ShowState.Attention, items, $"{bad} setting{(bad == 1 ? " has" : "s have")} drifted or failed.");
     }
 
-    private ItemReport VerifyOne(ISetting s)
+    private ItemReport VerifyOne(ISetting s, bool logDetails)
     {
         try
         {
             var now = s.Read();
             var ok = s.IsShowState(now);
-            if (!ok) log.Warn($"[verify] {s.Id}: drifted. Now {s.Describe(now)}, expected {s.ShowValueText}");
+            if (!ok && logDetails) log.Warn($"[verify] {s.Id}: drifted. Now {s.Describe(now)}, expected {s.ShowValueText}");
             return new ItemReport(s.Id, s.DisplayName, ItemAction.Verify, ok ? ItemResult.Ok : ItemResult.Failed,
                 ok ? s.ShowValueText : $"Changed back to {s.Describe(now)}", ReadBack: s.Describe(now));
         }
         catch (Exception ex)
         {
-            log.Error($"[verify] {s.Id}: could not read.", ex);
+            if (logDetails) log.Error($"[verify] {s.Id}: could not read.", ex);
             return new ItemReport(s.Id, s.DisplayName, ItemAction.Verify, ItemResult.Failed, $"Couldn't check: {ex.Message}", Error: ex);
         }
     }

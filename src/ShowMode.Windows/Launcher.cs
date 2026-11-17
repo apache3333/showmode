@@ -71,6 +71,31 @@ public static class Launcher
         log.Info($"  started, process id {p?.Id}");
     }
 
+    /// <summary>Lenovo Vantage is a Store app; this is its launch target if installed (it wasn't at probe time).</summary>
+    public static string? FindLenovoVantage()
+    {
+        using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+            @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages");
+        var installed = k?.GetSubKeyNames().Any(n => n.StartsWith("E046963F.LenovoCompanion_", StringComparison.OrdinalIgnoreCase)) == true;
+        return installed ? @"shell:AppsFolder\E046963F.LenovoCompanion_k1h2ywk1493x8!App" : null;
+    }
+
+    /// <summary>Intel Graphics Software is a desktop app on Lunar Lake; looked for under Program Files\Intel.</summary>
+    public static string? FindIntelGraphics()
+    {
+        try
+        {
+            var intel = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Intel");
+            if (!Directory.Exists(intel)) return null;
+            var options = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 3, IgnoreInaccessible = true, MatchCasing = MatchCasing.CaseInsensitive };
+            return Directory.EnumerateFiles(intel, "IntelGraphicsSoftware.exe", options).FirstOrDefault();
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     /// <summary>Opens a Settings page (ms-settings:...) or a program.</summary>
     public static void Open(string target, ILog log)
     {
