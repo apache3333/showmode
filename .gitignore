@@ -20,3 +20,6 @@ dist/
 # Unzip, review, and commit only the specific files needed (probe output is
 # already scrubbed of user/computer names by tools/probe.ps1).
 *.zip
+
+# Scratch files brought back from the laptop (probe output, reports, diagnostics).
+tmp/
