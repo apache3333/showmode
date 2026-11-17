@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <!-- The one place the app version lives. The window title shows Major.Minor. -->
+    <Version>0.1.0</Version>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Windows-only projects must still build and publish on the Linux server. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Company>apache3333</Company>
+    <Product>Show Mode</Product>
+  </PropertyGroup>
+</Project>

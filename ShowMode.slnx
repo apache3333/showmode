@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ShowMode.Core/ShowMode.Core.csproj" />
+    <Project Path="src/ShowMode.Windows/ShowMode.Windows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ShowMode.Tests/ShowMode.Tests.csproj" />
+  </Folder>
+</Solution>
