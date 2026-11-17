@@ -133,7 +133,12 @@ public sealed class WifiSetting(ILog log) : ISetting
     {
         var name = adapter["Name"];
         log.Info($"> WMI root\\StandardCimv2 MSFT_NetAdapter[{name}].{method}()");
-        var rc = Convert.ToUInt32(adapter.InvokeMethod(method, null));
+        // The (name, object[]) overload throws NullReferenceException inside System.Management after the
+        // method has already run (seen in the v0.1.0 self-test), so use the in/out-parameters overload.
+        var outParams = adapter.InvokeMethod(method, null, null);
+        var rc = outParams?.Properties.Cast<PropertyData>().Any(p => p.Name == "ReturnValue") == true
+            ? Convert.ToUInt32(outParams["ReturnValue"])
+            : 0u;
         log.Info($"  result {rc}");
         if (rc != 0) throw new InvalidOperationException($"{method} on adapter '{name}' returned {rc}.");
     }

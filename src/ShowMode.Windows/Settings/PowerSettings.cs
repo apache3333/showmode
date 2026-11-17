@@ -177,14 +177,9 @@ public sealed class PowerModeSetting(ILog log) : ISetting
     public void Restore(string saved) => Set(Guid.Parse(saved));
     public string? WindowsDefault => Guid.Empty.ToString();
 
-    public string Describe(string value)
-    {
-        var g = Guid.Parse(value);
-        string effective;
-        try { Native.Check(Native.PowerGetEffectiveOverlayScheme(out var e), "PowerGetEffectiveOverlayScheme"); effective = Name(e); }
-        catch { effective = "?"; }
-        return $"{Name(g)} (in effect now: {effective})";
-    }
+    // Describes the stored value only. (v0.1.0 also printed the live "in effect" mode here, which
+    // made historical "before" values look wrong.) The effective mode is logged after each change.
+    public string Describe(string value) => Name(Guid.Parse(value));
 
     private void Set(Guid overlay)
     {
@@ -192,6 +187,8 @@ public sealed class PowerModeSetting(ILog log) : ISetting
         var rc = Native.PowerSetActiveOverlayScheme(overlay);
         log.Info($"  result {rc}");
         Native.Check(rc, "PowerSetActiveOverlayScheme");
+        if (Native.PowerGetEffectiveOverlayScheme(out var effective) == 0)
+            log.Info($"  power mode in effect now: {Name(effective)} (on {(Checks.PowerStatus().OnAc ? "mains" : "battery")})");
     }
 
     private static string Name(Guid g) => Names.TryGetValue(g, out var n) ? n : g.ToString();

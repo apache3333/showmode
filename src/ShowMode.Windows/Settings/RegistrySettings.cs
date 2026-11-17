@@ -68,6 +68,19 @@ public sealed class SystemSoundsSetting(ILog log) : ISetting
         }
     }
 
+    /// <summary>
+    /// Compares only the events the snapshot holds: a snapshot from an older version (or from before
+    /// an app registered new sounds) can list fewer events than exist now.
+    /// </summary>
+    public bool IsRestored(string saved, string current)
+    {
+        var want = JsonSerializer.Deserialize<State>(saved)!;
+        var now = JsonSerializer.Deserialize<State>(current)!;
+        var events = new Dictionary<string, RegValue>(now.Events, StringComparer.OrdinalIgnoreCase);
+        return now.Scheme == want.Scheme
+               && want.Events.All(kv => events.TryGetValue(kv.Key, out var v) && v == kv.Value);
+    }
+
     /// <summary>Windows default: the "Windows Default" scheme, each event set from its own .Default sound.</summary>
     public string? WindowsDefault
     {
@@ -90,23 +103,26 @@ public sealed class SystemSoundsSetting(ILog log) : ISetting
         return $"scheme {s.Scheme.Data ?? "(none)"}, {withSound} of {s.Events.Count} events have a sound";
     }
 
-    /// <summary>Every Apps\&lt;app&gt;\&lt;event&gt;\.Current key, as a path relative to HKCU.</summary>
+    /// <summary>
+    /// Every key named ".Current" anywhere under Apps, as a path relative to HKCU. Matched without
+    /// regard to case, like the probe: v0.1.0 matched case-sensitively and found 63 where the probe
+    /// found 72, so events whose key is spelled ".current" kept their sound.
+    /// </summary>
     private static List<string> CurrentKeys()
     {
         var result = new List<string>();
-        using var apps = Registry.CurrentUser.OpenSubKey(AppsPath);
-        if (apps is null) return result;
-        foreach (var app in apps.GetSubKeyNames())
+        void Walk(RegistryKey key, string path)
         {
-            using var appKey = apps.OpenSubKey(app);
-            if (appKey is null) continue;
-            foreach (var ev in appKey.GetSubKeyNames())
+            foreach (var name in key.GetSubKeyNames())
             {
-                using var evKey = appKey.OpenSubKey(ev);
-                if (evKey?.GetSubKeyNames().Contains(".Current") == true)
-                    result.Add($@"{AppsPath}\{app}\{ev}\.Current");
+                var child = $@"{path}\{name}";
+                if (name.Equals(".Current", StringComparison.OrdinalIgnoreCase)) { result.Add(child); continue; }
+                using var sub = key.OpenSubKey(name);
+                if (sub is not null) Walk(sub, child);
             }
         }
+        using var apps = Registry.CurrentUser.OpenSubKey(AppsPath);
+        if (apps is not null) Walk(apps, AppsPath);
         return result;
     }
 }

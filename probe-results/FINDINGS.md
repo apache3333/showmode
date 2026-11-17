@@ -101,3 +101,20 @@ InterfaceGuid. `MSFT_NetAdapter` has `Enable` / `Disable`.
 Lenovo Vantage isn't installed. Intel Graphics Software isn't a Store app; the
 app looks for the desktop version at runtime. (The probe's "Arc" filter matched
 "BingSearch" by accident; ignore those two lines.)
+
+## Self-test of v0.1.0: 2026-11-17 20:32 (on mains)
+The round trip itself worked. All 17 settings applied and verified, the status
+check said SHOW MODE, every setting came back, and the before/after captures
+were identical, including the power-plan list (Show Mode plan created, then deleted).
+It was reported as FAIL because of two app bugs, both fixed in v0.1.1:
+- **Wi-Fi**: `ManagementObject.InvokeMethod(name, object[])` throws
+  NullReferenceException inside System.Management *after* the call succeeds
+  (Wi-Fi did go off and back on). That made Back to Normal keep the snapshot.
+  Now uses the in/out-parameters overload.
+- **Sounds**: the app found 63 `.Current` keys and the probe 72. Its lookup was
+  case-sensitive, so `.current` keys kept their sounds. It now walks the tree
+  ignoring case, like the probe.
+Also: the power-mode "before" text showed the live mode instead of the
+stored one (display-only bug).
+Still open: whether power mode is stored separately for mains and battery.
+The test ran on mains only.
